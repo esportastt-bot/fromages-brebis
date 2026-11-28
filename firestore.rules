@@ -1,0 +1,146 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null;
+      // Optionnel (recommandé) : remplacez par votre adresse Outlook pour
+      // verrouiller l'accès admin sur votre seul compte :
+      // return request.auth != null && request.auth.token.email == 'votre.adresse@outlook.fr';
+    }
+
+    function campaignDoc(campaignId) {
+      return get(/databases/$(database)/documents/campaigns/$(campaignId)).data;
+    }
+
+    function isCampaignOpen(campaignId) {
+      return exists(/databases/$(database)/documents/campaigns/$(campaignId))
+        && campaignDoc(campaignId).status == 'open'
+        && request.time <= campaignDoc(campaignId).deadline_ts;
+    }
+
+    function isNonNegInt(val) {
+      return val is int && val >= 0 && val <= 99;
+    }
+
+    function expectedOrderTotal(d, c) {
+      return d.qty_quarter * c.price_quarter
+        + d.qty_half * c.price_half
+        + d.qty_whole * c.price_whole;
+    }
+
+    function isValidPublicOrderCreate(orderId) {
+      let d = request.resource.data;
+      let c = campaignDoc(d.campaign_id);
+      return orderId.size() >= 24
+        && d.campaign_id is string
+        && isCampaignOpen(d.campaign_id)
+        && d.customer_name is string && d.customer_name.size() >= 2 && d.customer_name.size() <= 120
+        && d.customer_email is string && d.customer_email.size() >= 5 && d.customer_email.size() <= 254
+        && isNonNegInt(d.qty_quarter)
+        && isNonNegInt(d.qty_half)
+        && isNonNegInt(d.qty_whole)
+        && (d.qty_quarter + d.qty_half + d.qty_whole) >= 1
+        && d.unit_price_quarter == c.price_quarter
+        && d.unit_price_half == c.price_half
+        && d.unit_price_whole == c.price_whole
+        && d.total_price is number
+        && math.abs(d.total_price - expectedOrderTotal(d, c)) < 0.01
+        && d.paid == false
+        && d.delivered == false
+        && d.version == 1;
+    }
+
+    function isValidPublicOrderUpdate() {
+      let oldD = resource.data;
+      let newD = request.resource.data;
+      return isCampaignOpen(oldD.campaign_id)
+        && newD.campaign_id == oldD.campaign_id
+        && newD.paid == oldD.paid
+        && newD.paid_at == oldD.paid_at
+        && newD.payment_note == oldD.payment_note
+        && newD.delivered == oldD.delivered
+        && newD.delivered_at == oldD.delivered_at
+        && newD.unit_price_quarter == oldD.unit_price_quarter
+        && newD.unit_price_half == oldD.unit_price_half
+        && newD.unit_price_whole == oldD.unit_price_whole
+        && newD.created_at == oldD.created_at
+        && newD.customer_name is string && newD.customer_name.size() >= 2 && newD.customer_name.size() <= 120
+        && newD.customer_email is string && newD.customer_email.size() >= 5 && newD.customer_email.size() <= 254
+        && isNonNegInt(newD.qty_quarter)
+        && isNonNegInt(newD.qty_half)
+        && isNonNegInt(newD.qty_whole)
+        && (newD.qty_quarter + newD.qty_half + newD.qty_whole) >= 1
+        && newD.total_price is number
+        && math.abs(newD.total_price - (
+          newD.qty_quarter * oldD.unit_price_quarter
+          + newD.qty_half * oldD.unit_price_half
+          + newD.qty_whole * oldD.unit_price_whole
+        )) < 0.01
+        && newD.version == oldD.version + 1;
+    }
+
+    function isValidPublicOrderDelete() {
+      return isCampaignOpen(resource.data.campaign_id)
+        && resource.data.paid == false
+        && resource.data.delivered == false;
+    }
+
+    function isValidDirectoryEntry() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['name', 'email', 'updated_at'])
+        && d.name is string && d.name.size() >= 2 && d.name.size() <= 120
+        && d.email is string && d.email.size() >= 5 && d.email.size() <= 254;
+    }
+
+    match /public_config/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    function isValidOrderLink() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['order_id', 'updated_at'])
+        && d.order_id is string
+        && d.order_id.size() >= 24;
+    }
+
+    match /public_directory/{entryId} {
+      allow read: if true;
+      allow create, update: if isAdmin() || isValidDirectoryEntry();
+      allow delete: if isAdmin();
+    }
+
+    match /public_order_links/{linkId} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() || isValidOrderLink();
+      allow delete: if isAdmin() || !exists(/databases/$(database)/documents/orders/$(resource.data.order_id));
+    }
+
+    match /campaigns/{campaignId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /orders/{orderId} {
+      allow list: if isAdmin();
+      allow get: if true;
+      allow create: if isAdmin() || isValidPublicOrderCreate(orderId);
+      allow update: if isAdmin() || isValidPublicOrderUpdate();
+      allow delete: if isAdmin() || isValidPublicOrderDelete();
+    }
+
+    match /contacts/{contactId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /email_logs/{logId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

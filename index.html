@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>La Bergerie des Collègues — Commandes de Fromages de Brebis</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <div class="aurora-bg" aria-hidden="true">
+    <div class="aurora-blob aurora-blob-1"></div>
+    <div class="aurora-blob aurora-blob-2"></div>
+    <div class="aurora-blob aurora-blob-3"></div>
+  </div>
+
+  <!-- Generic Client Password Gate -->
+  <section class="admin-login-screen" id="client-gate-screen">
+    <div class="glass-card login-card">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;">
+        <div class="brand-mark">🧀</div>
+        <div>
+          <h1 style="font-size:1.45rem;">Accès aux commandes</h1>
+          <div class="small muted" id="gate-shop-name">La Bergerie des Collègues</div>
+        </div>
+      </div>
+      <p class="small muted" style="margin:0 0 18px;">
+        Saisissez le mot de passe partagé entre collègues pour accéder à la vente du mois.
+      </p>
+      <div class="banner-alert hidden" id="client-gate-demo-hint" style="margin-bottom:14px;"></div>
+      <form id="client-gate-form" style="display:flex;flex-direction:column;gap:14px;" novalidate>
+        <div id="client-gate-error" class="hidden" style="padding:10px 12px;border-radius:10px;background:var(--danger-soft);color:var(--danger);font-size:0.86rem;font-weight:600;"></div>
+        <div class="field">
+          <label for="client-gate-password">Mot de passe</label>
+          <input type="password" id="client-gate-password" required autocomplete="current-password" placeholder="Saisissez le mot de passe">
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg" id="client-gate-submit">Accéder</button>
+      </form>
+      <div style="margin-top:16px;text-align:center;">
+        <a href="./admin.html" class="small muted">Espace Pilotage</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Client App Content -->
+  <div id="client-app-content" class="hidden">
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="./" class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <path d="M12 3C6.5 3 2 6.8 2 11.5C2 16.2 6.5 20 12 20C17.5 20 22 16.2 22 11.5C22 6.8 17.5 3 12 3Z" fill="rgba(255,255,255,0.2)" stroke="white" stroke-width="1.8"/>
+              <path d="M12 3V11.5L19.8 15.2" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-name" id="header-shop-name">La Bergerie des Collègues</div>
+            <div class="brand-sub">Commandes mensuelles • Producteur fermier</div>
+          </div>
+        </a>
+
+        <div class="header-actions">
+          <span class="status-pill status-pill-open" id="header-status-pill">
+            <span class="pulse-dot"></span>
+            <span id="header-status-text">Chargement...</span>
+          </span>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-lock-client-gate" title="Verrouiller l'accès">🔒</button>
+          <a href="./admin.html" class="btn btn-ghost btn-sm">Espace Pilotage</a>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero-section" id="client-hero-section">
+        <div class="container hero-grid">
+          <div class="reveal is-visible">
+            <div class="campaign-kicker" id="hero-campaign-kicker">🧀 Vente du mois</div>
+            <h1 class="hero-title" id="hero-title">Fromages de Brebis Fermiers</h1>
+            <p class="hero-subtitle" id="hero-subtitle">Vente mensuelle directe producteur — entre collègues</p>
+            <p class="hero-text" id="hero-text"></p>
+            <div class="hero-note hidden" id="hero-campaign-note"></div>
+
+            <div class="info-tiles">
+              <div class="info-tile">
+                <div class="info-tile-label">📅 Date de livraison</div>
+                <div class="info-tile-value" id="tile-delivery-date">—</div>
+                <div class="info-tile-sub" id="tile-delivery-info"></div>
+              </div>
+
+              <div class="info-tile">
+                <div class="info-tile-label">⏳ Date butoir de commande</div>
+                <div class="info-tile-value" id="tile-deadline-date">—</div>
+                <div class="countdown-grid" id="countdown-grid">
+                  <div class="countdown-box"><span class="countdown-num" id="cd-days">00</span><span class="countdown-unit">Jours</span></div>
+                  <div class="countdown-box"><span class="countdown-num" id="cd-hours">00</span><span class="countdown-unit">Heures</span></div>
+                  <div class="countdown-box"><span class="countdown-num" id="cd-mins">00</span><span class="countdown-unit">Min</span></div>
+                  <div class="countdown-box"><span class="countdown-num" id="cd-secs">00</span><span class="countdown-unit">Sec</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="reveal is-visible">
+            <div class="hero-photo-frame">
+              <img id="hero-photo" src="./images/default-cheese.png" alt="Fromages de brebis fermiers">
+              <div class="hero-photo-badge">
+                <span>🐑</span>
+                <span>Pur Lait de Brebis • Artisanal</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="order-section">
+        <div class="container">
+          <!-- Prominent Modification Mode Banner -->
+          <div class="banner-alert hidden" id="modification-banner" style="background:linear-gradient(135deg,#fff7ed 0%,#fef3c7 100%);border:2px solid var(--terracotta);">
+            <div>
+              <strong id="mod-banner-title" style="font-size:1rem;color:var(--terracotta-dark);">✏️ Modification de commande en cours</strong>
+              <div class="small" id="mod-banner-details" style="color:var(--ink-soft);margin-top:2px;"></div>
+            </div>
+            <div class="toolbar-group">
+              <button type="button" class="btn btn-danger btn-sm" id="btn-mod-cancel-order">Annuler cette commande</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-mod-exit">Commander pour une autre personne</button>
+            </div>
+          </div>
+
+          <!-- Locked Existing Order Notice (already paid or delivered) -->
+          <div class="banner-alert hidden" id="locked-existing-order-notice" style="background:var(--danger-soft);border-color:rgba(185,28,28,0.3);color:var(--danger);">
+            <span id="locked-existing-order-text"></span>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-locked-selection">Choisir une autre personne</button>
+          </div>
+
+          <div id="open-order-container">
+            <div class="section-head reveal">
+              <div>
+                <h2>Composez votre commande</h2>
+              </div>
+              <div class="status-pill status-pill-amber" id="editing-mode-pill" style="display:none;">
+                ✏️ Mode modification de votre commande
+              </div>
+            </div>
+
+            <div class="cheese-columns reveal" id="cheese-columns">
+              <article class="cheese-card" data-format="quarter">
+                <div class="cheese-svg-wrap" id="svg-quarter"></div>
+                <div class="cheese-format-title">1/4 de fromage</div>
+                <div class="cheese-price"><span id="price-quarter-val">6,50 €</span> <span>/ pièce</span></div>
+                <div class="stepper">
+                  <button type="button" class="stepper-btn" data-step="-1" data-target="quarter" aria-label="Diminuer les quarts">−</button>
+                  <input type="number" class="stepper-input" id="qty-quarter" min="0" max="99" value="0" aria-label="Quantité de 1/4">
+                  <button type="button" class="stepper-btn" data-step="1" data-target="quarter" aria-label="Augmenter les quarts">+</button>
+                </div>
+                <div class="cheese-subtotal" id="sub-quarter"></div>
+              </article>
+
+              <article class="cheese-card" data-format="half">
+                <div class="cheese-svg-wrap" id="svg-half"></div>
+                <div class="cheese-format-title">1/2 fromage</div>
+                <div class="cheese-price"><span id="price-half-val">12,50 €</span> <span>/ pièce</span></div>
+                <div class="stepper">
+                  <button type="button" class="stepper-btn" data-step="-1" data-target="half" aria-label="Diminuer les moitiés">−</button>
+                  <input type="number" class="stepper-input" id="qty-half" min="0" max="99" value="0" aria-label="Quantité de 1/2">
+                  <button type="button" class="stepper-btn" data-step="1" data-target="half" aria-label="Augmenter les moitiés">+</button>
+                </div>
+                <div class="cheese-subtotal" id="sub-half"></div>
+              </article>
+
+              <article class="cheese-card" data-format="whole">
+                <div class="cheese-svg-wrap" id="svg-whole"></div>
+                <div class="cheese-format-title">1 fromage entier</div>
+                <div class="cheese-price"><span id="price-whole-val">24,00 €</span> <span>/ pièce</span></div>
+                <div class="stepper">
+                  <button type="button" class="stepper-btn" data-step="-1" data-target="whole" aria-label="Diminuer les entiers">−</button>
+                  <input type="number" class="stepper-input" id="qty-whole" min="0" max="99" value="0" aria-label="Quantité d'entiers">
+                  <button type="button" class="stepper-btn" data-step="1" data-target="whole" aria-label="Augmenter les entiers">+</button>
+                </div>
+                <div class="cheese-subtotal" id="sub-whole"></div>
+              </article>
+            </div>
+
+            <form id="client-order-form" class="checkout-grid reveal" novalidate>
+              <div class="glass-card form-panel">
+                <h3 style="font-size:1.35rem;margin-bottom:6px;">Vos coordonnées</h3>
+                <p class="small muted" style="margin:0 0 18px;">Aucun compte à créer : indiquez simplement votre nom et votre e-mail.</p>
+
+                <div class="form-grid">
+                  <div class="field field-full hidden" id="returning-customer-wrap">
+                    <label for="returning-customer-select">Vous avez déjà commandé ? Sélectionnez votre nom</label>
+                    <select id="returning-customer-select">
+                      <option value="">— Nouvelle personne —</option>
+                    </select>
+                    <div id="coord-edit-notice" class="hidden small" style="margin-top:6px;padding:10px 12px;border-radius:10px;background:var(--amber-soft);color:#92400e;font-weight:600;"></div>
+                  </div>
+                  <div class="field">
+                    <label for="customer-name">Nom et prénom *</label>
+                    <input type="text" id="customer-name" required placeholder="Ex : Marie Dupont" autocomplete="name">
+                  </div>
+                  <div class="field">
+                    <label for="customer-email">Adresse e-mail *</label>
+                    <input type="email" id="customer-email" required placeholder="Ex : marie@gmail.com, @orange.fr, @entreprise.fr" autocomplete="email">
+                  </div>
+                  <div class="field field-full" id="subscribe-field">
+                    <label class="checkbox-row">
+                      <input type="checkbox" id="customer-subscribe" checked>
+                      <span>M’avertir par e-mail lors des prochaines ouvertures de commandes</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <aside class="ticket-card">
+                <div class="ticket-header">
+                  <div>
+                    <div class="small muted" style="text-transform:uppercase;letter-spacing:.06em;font-weight:700;">Récapitulatif</div>
+                    <strong id="ticket-campaign-name" style="font-size:1.05rem;">Vente en cours</strong>
+                  </div>
+                  <span style="font-size:1.5rem;">🧀</span>
+                </div>
+
+                <div class="ticket-lines" id="ticket-lines">
+                  <div class="ticket-empty">Sélectionnez un ou plusieurs fromages ci-dessus.</div>
+                </div>
+
+                <div class="ticket-divider"></div>
+
+                <div class="ticket-total-row">
+                  <span style="font-weight:700;font-size:1.05rem;">Total à régler</span>
+                  <span class="ticket-total-amount" id="ticket-total">0,00 €</span>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg" id="submit-order-btn" style="width:100%;" disabled>
+                  Valider ma commande
+                </button>
+                <p class="small muted" style="text-align:center;margin:10px 0 0;">
+                  Le paiement se règle directement auprès de l’organisateur.
+                </p>
+              </aside>
+            </form>
+          </div>
+
+          <div class="glass-card closed-panel hidden" id="closed-order-container">
+            <div style="font-size:2.4rem;margin-bottom:8px;">🔒</div>
+            <h2 style="margin-bottom:18px;">Commandes clôturées</h2>
+            <div class="info-tile" style="max-width:400px;margin:0 auto;">
+              <div class="info-tile-label">📅 Date de livraison</div>
+              <div class="info-tile-value" id="closed-delivery-date">—</div>
+              <div class="info-tile-sub" id="closed-delivery-info"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: First-Name Verification Before Modifying -->
+  <div class="modal-backdrop" id="firstname-confirm-modal" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h2 id="fn-modal-title" style="font-size:1.4rem;">Confirmer la modification</h2>
+        <button type="button" class="modal-close" data-close-modal="firstname-confirm-modal" aria-label="Fermer">×</button>
+      </div>
+      <div id="fn-modal-recap" class="card" style="padding:14px 16px;background:var(--bg);margin-bottom:16px;"></div>
+      <form id="firstname-confirm-form" style="display:flex;flex-direction:column;gap:12px;" novalidate>
+        <p class="small" style="margin:0;color:var(--ink-soft);">
+          Vous modifiez une commande existante. Pour confirmer que vous ne vous êtes pas trompé(e) de personne, veuillez écrire <strong>votre prénom</strong> :
+        </p>
+        <div class="field">
+          <label for="fn-confirm-input">Votre prénom *</label>
+          <input type="text" id="fn-confirm-input" autocomplete="off" placeholder="Saisissez votre prénom...">
+        </div>
+        <div id="fn-confirm-error" class="hidden" style="padding:9px 12px;border-radius:10px;background:var(--danger-soft);color:var(--danger);font-size:0.85rem;font-weight:600;"></div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:6px;">
+          <button type="button" class="btn btn-ghost" data-close-modal="firstname-confirm-modal">Annuler</button>
+          <button type="submit" class="btn btn-forest" id="btn-fn-confirm-submit">Confirmer et enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div class="modal-backdrop" id="confirm-modal" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <div>
+          <span class="status-pill status-pill-open" style="margin-bottom:8px;">✓ Enregistrée</span>
+          <h2 id="confirm-modal-title" style="font-size:1.55rem;">Merci pour votre commande !</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="confirm-modal" aria-label="Fermer">×</button>
+      </div>
+
+      <div id="confirm-modal-body" style="display:flex;flex-direction:column;gap:14px;"></div>
+
+      <div style="margin-top:20px;display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-ghost" id="btn-copy-edit-link">Copier mon lien de modification</button>
+        <button type="button" class="btn btn-forest" data-close-modal="confirm-modal">Parfait, merci !</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cancel Confirmation Modal (with first-name verification) -->
+  <div class="modal-backdrop" id="cancel-modal" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h2 style="font-size:1.35rem;">Annuler cette commande ?</h2>
+        <button type="button" class="modal-close" data-close-modal="cancel-modal" aria-label="Fermer">×</button>
+      </div>
+      <p class="muted" style="margin:0 0 14px;">
+        La commande de <strong id="cancel-target-name"></strong> sera supprimée pour cette vente.
+      </p>
+      <div class="field" style="margin-bottom:12px;">
+        <label for="cancel-firstname-input">Confirmez en écrivant votre prénom *</label>
+        <input type="text" id="cancel-firstname-input" autocomplete="off" placeholder="Saisissez votre prénom...">
+      </div>
+      <div id="cancel-firstname-error" class="hidden" style="margin-bottom:14px;padding:9px 12px;border-radius:10px;background:var(--danger-soft);color:var(--danger);font-size:0.85rem;font-weight:600;"></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;">
+        <button type="button" class="btn btn-ghost" data-close-modal="cancel-modal">Garder la commande</button>
+        <button type="button" class="btn btn-danger" id="btn-confirm-cancel-order">Oui, annuler</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./js/firebase-config.js"></script>
+  <script src="./js/utils.js"></script>
+  <script type="module" src="./js/client.js"></script>
+</body>
+</html>

@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Espace Pilotage — La Bergerie des Collègues</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <div class="aurora-bg" aria-hidden="true">
+    <div class="aurora-blob aurora-blob-1"></div>
+    <div class="aurora-blob aurora-blob-2"></div>
+  </div>
+
+  <!-- Login Screen -->
+  <section class="admin-login-screen" id="admin-login-screen">
+    <div class="glass-card login-card">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;">
+        <div class="brand-mark">🧀</div>
+        <div>
+          <h1 style="font-size:1.45rem;">Espace Pilotage</h1>
+          <div class="small muted" id="login-shop-name">La Bergerie des Collègues</div>
+        </div>
+      </div>
+      <p class="small muted" style="margin:0 0 18px;">
+        Connectez-vous avec votre compte administrateur pour gérer les ventes mensuelles, les paiements, les livraisons et vos e-mails Outlook.
+      </p>
+      <div class="banner-alert hidden" id="login-demo-hint" style="margin-bottom:16px;">
+        <span>🧪 <strong>Mode Démo local :</strong> Firebase n’est pas encore renseigné dans <code>js/firebase-config.js</code>. Connectez-vous avec n’importe quel e-mail (ou identifiant) et le mot de passe <strong>fromage2026</strong>.</span>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-demo-quick-login">⚡ Accéder au mode démo en 1 clic</button>
+      </div>
+      <form id="admin-login-form" style="display:flex;flex-direction:column;gap:14px;" novalidate>
+        <div id="login-error-box" class="hidden" style="padding:10px 12px;border-radius:10px;background:var(--danger-soft);color:var(--danger);font-size:0.86rem;font-weight:600;"></div>
+        <div class="field">
+          <label for="login-email">Adresse e-mail administrateur</label>
+          <input type="email" id="login-email" required autocomplete="email" placeholder="ex : votre.nom@gmail.com ou @outlook.fr">
+        </div>
+        <div class="field">
+          <label for="login-password">Mot de passe</label>
+          <input type="password" id="login-password" required autocomplete="current-password" placeholder="Saisissez votre mot de passe">
+        </div>
+        <button type="submit" class="btn btn-forest btn-lg" id="login-submit-btn">Se connecter</button>
+      </form>
+      <div style="margin-top:16px;text-align:center;">
+        <a href="./" class="small muted">← Retour à la page de commande client</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Admin Shell -->
+  <div class="admin-shell hidden" id="admin-shell">
+    <aside class="admin-sidebar">
+      <a href="./" class="brand">
+        <div class="brand-mark">🧀</div>
+        <div>
+          <div class="brand-name" id="sidebar-shop-name">La Bergerie</div>
+          <div class="brand-sub">Pilotage vendeur</div>
+        </div>
+      </a>
+
+      <nav class="nav-list" aria-label="Navigation administration">
+        <button type="button" class="nav-item is-active" data-tab="orders">📊 Pilotage & Commandes</button>
+        <button type="button" class="nav-item" data-tab="campaigns">📅 Campagnes Mensuelles</button>
+        <button type="button" class="nav-item" data-tab="emails">✉️ E-mails Outlook & Contacts</button>
+        <button type="button" class="nav-item" data-tab="settings">⚙️ Page Client & Paramètres</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="live-indicator" id="sync-indicator">
+          <span class="live-dot"></span>
+          <span id="sync-label">En direct</span>
+        </div>
+        <div class="small muted" id="sidebar-admin-email" style="word-break:break-all;"></div>
+        <a href="./" target="_blank" class="btn btn-ghost btn-sm">Voir la page client ↗</a>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-admin-logout">Déconnexion</button>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <div class="banner-alert hidden" id="demo-mode-banner">
+        <span>🧪 <strong>Mode Démo local actif :</strong> les commandes sont stockées dans ce navigateur. Pour activer la base en ligne gratuite pour tous vos collègues, renseignez vos clés dans <code>js/firebase-config.js</code> (voir <code>README.md</code>).</span>
+      </div>
+
+      <!-- TAB 1: ORDERS & DASHBOARD -->
+      <section id="tab-orders" class="admin-tab">
+        <div class="view-topbar">
+          <div>
+            <h1 style="font-size:1.85rem;">Pilotage des commandes</h1>
+            <div class="small muted" id="orders-campaign-meta">Chargement de la vente...</div>
+          </div>
+          <div class="toolbar-group">
+            <select id="admin-campaign-select" style="width:auto;min-width:220px;" aria-label="Sélectionner une campagne"></select>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-edit-delivery-date">📅 Modifier la date de livraison</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-open-add-order">+ Ajouter une commande</button>
+            <button type="button" class="btn btn-forest btn-sm" id="btn-open-producer-slip">🧾 Bon producteur</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Quantités à commander</div>
+            <div class="qty-breakdown-grid">
+              <div class="qty-mini-box">
+                <span class="qty-mini-val" id="kpi-qty-quarter">0</span>
+                <span class="qty-mini-lbl">1/4</span>
+              </div>
+              <div class="qty-mini-box">
+                <span class="qty-mini-val" id="kpi-qty-half">0</span>
+                <span class="qty-mini-lbl">1/2</span>
+              </div>
+              <div class="qty-mini-box">
+                <span class="qty-mini-val" id="kpi-qty-whole">0</span>
+                <span class="qty-mini-lbl">Entier</span>
+              </div>
+            </div>
+            <div class="kpi-sub muted" id="kpi-revenue-breakdown"></div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-label">Montant total & Encaissements</div>
+            <div class="kpi-value" id="kpi-total-amount" style="color:var(--terracotta-dark);">0,00 €</div>
+            <div class="kpi-sub" id="kpi-paid-summary">Encaissé : 0,00 € • Reste : 0,00 €</div>
+            <div class="progress-track"><div class="progress-fill progress-fill-amber" id="kpi-paid-bar" style="width:0%"></div></div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-label">Suivi des livraisons</div>
+            <div class="kpi-value" id="kpi-delivered-count">0 / 0</div>
+            <div class="kpi-sub" id="kpi-delivered-sub">0 commande(s) à remettre</div>
+            <div class="progress-track"><div class="progress-fill" id="kpi-delivered-bar" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <div class="panel-box">
+          <div class="filter-bar">
+            <div class="pill-tabs" id="order-filter-pills">
+              <button type="button" class="pill-tab is-active" data-filter="all">Toutes</button>
+              <button type="button" class="pill-tab" data-filter="unpaid">Non payées</button>
+              <button type="button" class="pill-tab" data-filter="paid">Payées</button>
+              <button type="button" class="pill-tab" data-filter="undelivered">À livrer</button>
+              <button type="button" class="pill-tab" data-filter="delivered">Livrées</button>
+            </div>
+            <input type="text" id="order-search-input" placeholder="Rechercher un collègue ou un e-mail..." style="max-width:290px;">
+          </div>
+
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Collègue</th>
+                  <th class="num-cell">1/4</th>
+                  <th class="num-cell">1/2</th>
+                  <th class="num-cell">Entier</th>
+                  <th class="num-cell">Total</th>
+                  <th>Paiement</th>
+                  <th>Livraison</th>
+                  <th class="num-cell">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="orders-tbody"></tbody>
+              <tfoot id="orders-tfoot"></tfoot>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: CAMPAIGNS -->
+      <section id="tab-campaigns" class="admin-tab hidden">
+        <div class="view-topbar">
+          <div>
+            <h1 style="font-size:1.85rem;">Campagnes mensuelles</h1>
+            <p class="small muted" style="margin:4px 0 0;">Créez une nouvelle ouverture, ajustez la date de livraison ou fermez/rouvrez les commandes sur la vente concernée.</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="btn-new-campaign">+ Nouvelle ouverture</button>
+        </div>
+
+        <div class="campaign-cards-grid" id="campaigns-grid"></div>
+      </section>
+
+      <!-- TAB 3: OUTLOOK EMAILS & CONTACTS -->
+      <section id="tab-emails" class="admin-tab hidden">
+        <div class="view-topbar">
+          <div>
+            <h1 style="font-size:1.85rem;">E-mails Outlook & Liste de diffusion</h1>
+            <p class="small muted" style="margin:4px 0 0;">Modifiez librement l’objet et le texte du mail, puis ouvrez directement votre messagerie Outlook avec vos collègues en copie cachée (CCI).</p>
+          </div>
+        </div>
+
+        <div class="admin-two-col" style="margin-bottom:24px;">
+          <div class="panel-box">
+            <h2 style="font-size:1.3rem;margin-bottom:14px;">Rédiger l’e-mail Outlook</h2>
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="email-campaign-select">Vente concernée</label>
+                  <select id="email-campaign-select"></select>
+                </div>
+                <div class="field">
+                  <label for="email-template-select">Modèle de départ</label>
+                  <select id="email-template-select">
+                    <option value="opening">🧀 Nouvelle ouverture des commandes</option>
+                    <option value="reminder">⏳ Relance avant date butoir</option>
+                    <option value="delivery_ready">🎉 Les fromages sont arrivés !</option>
+                    <option value="custom">✏️ Message libre</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="template-actions-bar">
+                <span class="small muted">Texte 100 % modifiable avant envoi :</span>
+                <div class="toolbar-group">
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-email-template">↺ Réinitialiser ce modèle</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-save-email-template">💾 Mémoriser ce texte</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="email-subject">Objet de l’e-mail *</label>
+                <input type="text" id="email-subject" placeholder="Objet de votre e-mail...">
+              </div>
+
+              <div class="field">
+                <label for="email-body">Contenu du message (modifiable librement) *</label>
+                <textarea id="email-body" rows="10" placeholder="Rédigez ou adaptez votre message ici..."></textarea>
+              </div>
+
+              <div class="field">
+                <label for="email-filter-select">Destinataires ciblés (CCI)</label>
+                <select id="email-filter-select">
+                  <option value="all">Tous les contacts actifs</option>
+                  <option value="not_ordered">Ceux qui n’ont pas encore commandé</option>
+                  <option value="ordered">Ceux qui ont déjà commandé</option>
+                  <option value="selected">Sélection manuelle ci-dessous</option>
+                </select>
+              </div>
+
+              <div id="manual-recipients-box" class="hidden card" style="padding:12px;max-height:170px;overflow-y:auto;"></div>
+
+              <div class="small muted" id="email-recipients-summary">0 destinataire sélectionné</div>
+
+              <div class="toolbar-group">
+                <button type="button" class="btn btn-outlook" id="btn-open-outlook-desktop">📧 Ouvrir dans Outlook (CCI)</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-open-outlook-office365">🌐 Outlook Web (Pro / 365)</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-open-outlook-live">🌐 Outlook.com (Perso)</button>
+              </div>
+              <div class="toolbar-group">
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-copy-bcc">📋 Copier adresses CCI (; )</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-copy-email-text">📋 Copier objet + texte</button>
+              </div>
+
+              <div class="outlook-hint-box">
+                💡 <strong>Envoi via votre adresse Outlook :</strong> « Ouvrir dans Outlook (CCI) » lance votre Outlook installé avec tous les destinataires en copie cachée. Si vous utilisez <strong>Outlook Web</strong>, les adresses CCI sont copiées automatiquement dans votre presse-papiers : faites simplement <code>Ctrl+V</code> dans le champ <em>Cci</em>.
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
+              <h2 style="font-size:1.3rem;">Aperçu en direct</h2>
+              <span class="small muted" id="preview-subject-badge"></span>
+            </div>
+            <iframe id="email-preview-iframe" class="email-preview-frame" title="Aperçu e-mail Outlook" style="min-height:580px;"></iframe>
+          </div>
+        </div>
+
+        <div class="admin-two-col">
+          <div class="panel-box">
+            <div class="filter-bar">
+              <div>
+                <h2 style="font-size:1.25rem;">Carnet des collègues</h2>
+                <div class="small muted" id="contacts-count-label">0 contact</div>
+              </div>
+              <div class="toolbar-group">
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-open-import-contacts">📋 Import en masse</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-open-add-contact">+ Ajouter</button>
+              </div>
+            </div>
+            <input type="text" id="contact-search-input" placeholder="Filtrer par nom ou e-mail..." style="margin-bottom:12px;">
+            <div class="table-scroll" style="max-height:360px;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Nom</th>
+                    <th>E-mail</th>
+                    <th>Statut</th>
+                    <th class="num-cell">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="contacts-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel-box">
+            <h2 style="font-size:1.25rem;margin-bottom:14px;">Historique des envois Outlook</h2>
+            <div class="table-scroll" style="max-height:415px;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Objet</th>
+                    <th>Mode</th>
+                    <th class="num-cell">Destinataires</th>
+                  </tr>
+                </thead>
+                <tbody id="email-logs-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: SETTINGS & CLIENT PAGE -->
+      <section id="tab-settings" class="admin-tab hidden">
+        <div class="view-topbar">
+          <div>
+            <h1 style="font-size:1.85rem;">Page Client & Paramètres</h1>
+            <p class="small muted" style="margin:4px 0 0;">Personnalisez le texte, la photo, le mot de passe d’accès client et les tarifs par défaut.</p>
+          </div>
+        </div>
+
+        <div class="admin-two-col" style="margin-bottom:24px;">
+          <form id="settings-content-form" class="panel-box" style="display:flex;flex-direction:column;gap:14px;">
+            <h2 style="font-size:1.3rem;">Texte, accès client & tarifs par défaut</h2>
+            <div class="field">
+              <label for="set-shop-name">Nom de la boutique / groupe</label>
+              <input type="text" id="set-shop-name">
+            </div>
+            <div class="field">
+              <label for="set-hero-title">Grand titre (Page client)</label>
+              <input type="text" id="set-hero-title">
+            </div>
+            <div class="field">
+              <label for="set-hero-subtitle">Sous-titre</label>
+              <input type="text" id="set-hero-subtitle">
+            </div>
+            <div class="field">
+              <label for="set-hero-text">Texte de présentation</label>
+              <textarea id="set-hero-text" rows="4"></textarea>
+            </div>
+            <div class="field">
+              <label for="set-client-password">Mot de passe d’accès page client (ex : Fromage — laissez vide pour désactiver)</label>
+              <input type="text" id="set-client-password" placeholder="Fromage">
+            </div>
+            <div class="form-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">
+              <div class="field">
+                <label for="set-price-quarter">Tarif défaut 1/4 (€)</label>
+                <input type="number" step="0.01" min="0" id="set-price-quarter">
+              </div>
+              <div class="field">
+                <label for="set-price-half">Tarif défaut 1/2 (€)</label>
+                <input type="number" step="0.01" min="0" id="set-price-half">
+              </div>
+              <div class="field">
+                <label for="set-price-whole">Tarif défaut entier (€)</label>
+                <input type="number" step="0.01" min="0" id="set-price-whole">
+              </div>
+            </div>
+            <div class="field">
+              <label for="set-public-base-url">URL personnalisée pour les liens e-mails (optionnel)</label>
+              <input type="text" id="set-public-base-url" placeholder="Ex : https://moncompte.github.io/fromages">
+            </div>
+            <div>
+              <button type="submit" class="btn btn-forest">Enregistrer les paramètres</button>
+            </div>
+          </form>
+
+          <div style="display:flex;flex-direction:column;gap:20px;">
+            <div class="panel-box">
+              <h2 style="font-size:1.3rem;margin-bottom:12px;">Photo de la page client</h2>
+              <div class="hero-photo-frame" style="margin-bottom:14px;">
+                <img id="settings-photo-preview" src="./images/default-cheese.png" alt="Aperçu photo client">
+              </div>
+              <div class="dropzone" id="photo-dropzone">
+                <input type="file" id="photo-file-input" accept="image/*" class="hidden">
+                <strong>Cliquez ou glissez une nouvelle photo ici</strong>
+                <div class="small muted" id="photo-upload-hint">Optimisée automatiquement pour Firestore gratuit (sans carte bancaire)</div>
+              </div>
+              <div style="margin-top:12px;display:flex;justify-content:flex-end;">
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-photo">Rétablir la photo par défaut</button>
+              </div>
+            </div>
+
+            <div class="panel-box">
+              <h2 style="font-size:1.25rem;margin-bottom:8px;">Sécurité & Mot de passe Admin</h2>
+              <p class="small muted" id="security-info-text" style="margin:0;">
+                Votre accès est protégé par <strong>Firebase Authentication</strong> (plan gratuit Spark). Vous pouvez ajouter ou réinitialiser votre mot de passe à tout moment depuis la console Firebase → <em>Authentication → Users</em>.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: Quick Edit Delivery Date -->
+  <div class="modal-backdrop" id="delivery-date-modal" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h2 style="font-size:1.35rem;">📅 Modifier la date de livraison</h2>
+        <button type="button" class="modal-close" data-close-modal="delivery-date-modal">×</button>
+      </div>
+      <p class="small muted" style="margin:0 0 14px;">
+        En cas de report ou de changement, cette date est mise à jour immédiatement sur la page client (même si les commandes sont clôturées).
+      </p>
+      <form id="delivery-date-form" style="display:flex;flex-direction:column;gap:14px;">
+        <div class="field">
+          <label for="dd-date">Nouvelle date de livraison *</label>
+          <input type="date" id="dd-date" required>
+        </div>
+        <div class="field">
+          <label for="dd-info">Lieu / précision de livraison</label>
+          <input type="text" id="dd-info" placeholder="Ex : Reportée au vendredi matin — salle de pause">
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:4px;">
+          <button type="button" class="btn btn-ghost" data-close-modal="delivery-date-modal">Annuler</button>
+          <button type="submit" class="btn btn-forest">Enregistrer la date</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Add / Edit Order -->
+  <div class="modal-backdrop" id="order-modal" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h2 id="order-modal-title" style="font-size:1.4rem;">Modifier la commande</h2>
+        <button type="button" class="modal-close" data-close-modal="order-modal">×</button>
+      </div>
+      <form id="admin-order-form" style="display:flex;flex-direction:column;gap:14px;">
+        <input type="hidden" id="om-id">
+        <input type="hidden" id="om-version">
+        <div class="form-grid">
+          <div class="field">
+            <label for="om-name">Nom du collègue *</label>
+            <input type="text" id="om-name" required>
+          </div>
+          <div class="field">
+            <label for="om-email">Adresse e-mail *</label>
+            <input type="email" id="om-email" required>
+          </div>
+        </div>
+        <div class="form-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">
+          <div class="field">
+            <label for="om-q">Qté 1/4</label>
+            <input type="number" id="om-q" min="0" max="500" value="0">
+          </div>
+          <div class="field">
+            <label for="om-h">Qté 1/2</label>
+            <input type="number" id="om-h" min="0" max="500" value="0">
+          </div>
+          <div class="field">
+            <label for="om-w">Qté Entier</label>
+            <input type="number" id="om-w" min="0" max="500" value="0">
+          </div>
+        </div>
+        <div class="card" style="padding:12px 14px;background:var(--bg);display:flex;justify-content:space-between;align-items:center;">
+          <span class="small muted">Total recalculé automatiquement</span>
+          <strong id="om-live-total" style="font-size:1.2rem;color:var(--terracotta-dark);">0,00 €</strong>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label class="checkbox-row">
+              <input type="checkbox" id="om-paid">
+              <span>Commande payée</span>
+            </label>
+          </div>
+          <div class="field">
+            <label class="checkbox-row">
+              <input type="checkbox" id="om-delivered">
+              <span>Commande livrée / remise</span>
+            </label>
+          </div>
+        </div>
+        <div class="field">
+          <label for="om-payment-note">Note de paiement (ex : Espèces, Paylib, Virement)</label>
+          <input type="text" id="om-payment-note" placeholder="Facultatif">
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:6px;">
+          <button type="button" class="btn btn-ghost" data-close-modal="order-modal">Annuler</button>
+          <button type="submit" class="btn btn-forest">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Producer Slip -->
+  <div class="modal-backdrop" id="producer-modal" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h2 style="font-size:1.4rem;">🧾 Bon de commande producteur</h2>
+        <button type="button" class="modal-close" data-close-modal="producer-modal">×</button>
+      </div>
+      <p class="small muted" style="margin:0 0 12px;">
+        Voici le récapitulatif prêt à envoyer à votre ami producteur (SMS, WhatsApp ou e-mail) :
+      </p>
+      <div class="producer-slip" id="producer-slip-text"></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
+        <button type="button" class="btn btn-ghost" data-close-modal="producer-modal">Fermer</button>
+        <button type="button" class="btn btn-primary" id="btn-copy-producer-slip">Copier le bon</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Campaign Create / Edit -->
+  <div class="modal-backdrop" id="campaign-modal" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h2 id="campaign-modal-title" style="font-size:1.4rem;">Nouvelle vente mensuelle</h2>
+        <button type="button" class="modal-close" data-close-modal="campaign-modal">×</button>
+      </div>
+      <form id="campaign-form" style="display:flex;flex-direction:column;gap:14px;">
+        <input type="hidden" id="cm-id">
+        <div class="field">
+          <label for="cm-title">Titre de la vente *</label>
+          <input type="text" id="cm-title" required placeholder="Ex : Vente de Janvier 2027">
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="cm-delivery-date">Date de livraison *</label>
+            <input type="date" id="cm-delivery-date" required>
+          </div>
+          <div class="field">
+            <label for="cm-deadline">Date et heure butoir *</label>
+            <input type="datetime-local" id="cm-deadline" required>
+          </div>
+        </div>
+        <div class="field">
+          <label for="cm-delivery-info">Lieu / précision de livraison</label>
+          <input type="text" id="cm-delivery-info" placeholder="Ex : Remise en main propre au bureau">
+        </div>
+        <div class="form-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">
+          <div class="field">
+            <label for="cm-pq">Prix 1/4 (€) *</label>
+            <input type="number" step="0.01" min="0" id="cm-pq" required>
+          </div>
+          <div class="field">
+            <label for="cm-ph">Prix 1/2 (€) *</label>
+            <input type="number" step="0.01" min="0" id="cm-ph" required>
+          </div>
+          <div class="field">
+            <label for="cm-pw">Prix Entier (€) *</label>
+            <input type="number" step="0.01" min="0" id="cm-pw" required>
+          </div>
+        </div>
+        <div class="field">
+          <label for="cm-notes">Note affichée aux collègues (facultatif)</label>
+          <textarea id="cm-notes" rows="2" placeholder="Ex : Tomme affinée 4 mois ce mois-ci !"></textarea>
+        </div>
+        <div class="form-grid">
+          <label class="checkbox-row">
+            <input type="checkbox" id="cm-active" checked>
+            <span>Définir comme vente active</span>
+          </label>
+          <label class="checkbox-row" id="cm-recalc-wrap" style="display:none;">
+            <input type="checkbox" id="cm-recalc">
+            <span>Recalculer les commandes déjà passées</span>
+          </label>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:6px;">
+          <button type="button" class="btn btn-ghost" data-close-modal="campaign-modal">Annuler</button>
+          <button type="submit" class="btn btn-forest">Enregistrer la campagne</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Add / Edit Contact -->
+  <div class="modal-backdrop" id="contact-modal" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h2 id="contact-modal-title" style="font-size:1.35rem;">Ajouter un collègue</h2>
+        <button type="button" class="modal-close" data-close-modal="contact-modal">×</button>
+      </div>
+      <form id="contact-form" style="display:flex;flex-direction:column;gap:14px;">
+        <input type="hidden" id="ct-id">
+        <div class="field">
+          <label for="ct-name">Nom et prénom</label>
+          <input type="text" id="ct-name" required placeholder="Ex : Paul Martin">
+        </div>
+        <div class="field">
+          <label for="ct-email">Adresse e-mail *</label>
+          <input type="email" id="ct-email" required placeholder="paul.martin@entreprise.fr">
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;">
+          <button type="button" class="btn btn-ghost" data-close-modal="contact-modal">Annuler</button>
+          <button type="submit" class="btn btn-forest">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Bulk Import Contacts -->
+  <div class="modal-backdrop" id="import-contacts-modal" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h2 style="font-size:1.35rem;">Importer une liste d’e-mails</h2>
+        <button type="button" class="modal-close" data-close-modal="import-contacts-modal">×</button>
+      </div>
+      <p class="small muted" style="margin:0 0 12px;">
+        Collez votre liste depuis Excel ou Outlook (un contact par ligne) : <code>Nom;email</code>, <code>Nom &lt;email&gt;</code> ou simplement une adresse e-mail par ligne.
+      </p>
+      <textarea id="import-contacts-text" rows="7" placeholder="Marie Dupont;marie@entreprise.fr&#10;Paul Martin <paul@entreprise.fr>&#10;sophie.leroy@entreprise.fr"></textarea>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px;">
+        <button type="button" class="btn btn-ghost" data-close-modal="import-contacts-modal">Annuler</button>
+        <button type="button" class="btn btn-primary" id="btn-run-import-contacts">Importer la liste</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Generic Confirm -->
+  <div class="modal-backdrop" id="confirm-delete-modal" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h2 id="cdm-title" style="font-size:1.35rem;">Confirmer la suppression</h2>
+        <button type="button" class="modal-close" data-close-modal="confirm-delete-modal">×</button>
+      </div>
+      <p id="cdm-message" class="muted" style="margin:0 0 20px;"></p>
+      <div style="display:flex;justify-content:flex-end;gap:10px;">
+        <button type="button" class="btn btn-ghost" data-close-modal="confirm-delete-modal">Annuler</button>
+        <button type="button" class="btn btn-danger" id="cdm-confirm-btn">Supprimer</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./js/firebase-config.js"></script>
+  <script src="./js/utils.js"></script>
+  <script type="module" src="./js/admin.js"></script>
+</body>
+</html>

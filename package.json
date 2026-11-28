@@ -1,0 +1,10 @@
+{
+  "name": "fromagerie-commandes",
+  "version": "2.0.0",
+  "description": "Application statique GitHub Pages + Firebase pour gérer les commandes mensuelles de fromages de brebis entre collègues",
+  "scripts": {
+    "start": "node scripts/dev-server.js",
+    "test": "node tests/verify.js"
+  },
+  "dependencies": {}
+}
