@@ -192,17 +192,16 @@ async function createFirebaseStore() {
       const shopRef = fsMod.doc(db, 'public_config', 'shop');
       const shopSnap = await fsMod.getDoc(shopRef);
       if (!shopSnap.exists()) {
-        await fsMod.setDoc(shopRef, DEFAULT_SHOP);
-      }
-
-      const campSnap = await fsMod.getDocs(fsMod.collection(db, 'campaigns'));
-      if (campSnap.empty) {
-        const seed = buildDefaultSeedCampaign();
-        const dl = U.parseDeadlineLocal(seed.deadline);
-        await fsMod.addDoc(fsMod.collection(db, 'campaigns'), {
-          ...seed,
-          deadline_ts: fsMod.Timestamp.fromDate(dl),
-        });
+        await fsMod.setDoc(shopRef, { ...DEFAULT_SHOP, initial_seed_done: true });
+        const campSnap = await fsMod.getDocs(fsMod.collection(db, 'campaigns'));
+        if (campSnap.empty) {
+          const seed = buildDefaultSeedCampaign();
+          const dl = U.parseDeadlineLocal(seed.deadline);
+          await fsMod.addDoc(fsMod.collection(db, 'campaigns'), {
+            ...seed,
+            deadline_ts: fsMod.Timestamp.fromDate(dl),
+          });
+        }
       }
     },
 
@@ -1066,6 +1065,7 @@ function createLocalDemoStore() {
     for (const cb of emailLogListeners) cb(sortedLogs);
 
     for (const cb of shopListeners) cb({ ...DEFAULT_SHOP, ...dbObj.shop });
+    for (const cb of authListeners) cb(dbObj.admin_user);
   }
 
   if (channel) {

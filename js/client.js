@@ -9,6 +9,9 @@ const state = {
   shop: null,
   campaign: null,
   directory: [],
+  adminUser: null,
+  authResolved: false,
+  adminManualLock: false,
   gateUnlocked: false,
   qty: { quarter: 0, half: 0, whole: 0 },
   editingToken: null,
@@ -60,7 +63,14 @@ function evaluateClientGate() {
     lockBtn.classList.toggle('hidden', !expectedNorm);
   }
 
-  if (!expectedNorm) {
+  if (!state.authResolved) {
+    gateScreen.classList.add('hidden');
+    appContent.classList.add('hidden');
+    return;
+  }
+
+  const adminBypass = Boolean(state.adminUser) && !state.adminManualLock;
+  if (!expectedNorm || adminBypass) {
     state.gateUnlocked = true;
   } else {
     const stored = sessionStorage.getItem(GATE_STORAGE_KEY);
@@ -636,6 +646,7 @@ async function init() {
     if (!expectedNorm || entered === expectedNorm) {
       gateError.classList.add('hidden');
       gateError.textContent = '';
+      state.adminManualLock = false;
       sessionStorage.setItem(GATE_STORAGE_KEY, expectedNorm);
       document.getElementById('client-gate-password').value = '';
       evaluateClientGate();
@@ -647,6 +658,7 @@ async function init() {
   });
 
   document.getElementById('btn-lock-client-gate').addEventListener('click', () => {
+    state.adminManualLock = true;
     sessionStorage.removeItem(GATE_STORAGE_KEY);
     evaluateClientGate();
     document.getElementById('client-gate-password').focus();
@@ -760,7 +772,18 @@ async function init() {
 
   try {
     state.store = await createStore();
-    evaluateClientGate();
+
+    if (typeof state.store.onAuthStateChanged === 'function') {
+      state.store.onAuthStateChanged((user) => {
+        state.adminUser = user || null;
+        state.authResolved = true;
+        if (!user) state.adminManualLock = false;
+        evaluateClientGate();
+      });
+    } else {
+      state.authResolved = true;
+      evaluateClientGate();
+    }
 
     state.store.subscribePublicData(({ shop, campaign }) => {
       state.shop = shop;
@@ -778,6 +801,8 @@ async function init() {
       });
     }
   } catch (err) {
+    state.authResolved = true;
+    evaluateClientGate();
     U.showToast(err.message || 'Impossible d’initialiser le stockage.', 'error');
   }
 }
